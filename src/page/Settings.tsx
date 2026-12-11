@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  Settings2, Bell, ShieldCheck, Monitor, Save, RotateCcw,
+  Bell, ShieldCheck, Monitor, Save, RotateCcw,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
