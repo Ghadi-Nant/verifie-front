@@ -243,7 +243,7 @@ const HomeDash = () => {
 
         <Button 
           className="gap-2 bg-emerald-500 font-medium text-slate-950 transition-colors hover:bg-emerald-400"
-          onClick={() => navigate('key')}
+          onClick={() => navigate('keys')}
         >
           <Plus className="size-4" />
           Créer une clé
