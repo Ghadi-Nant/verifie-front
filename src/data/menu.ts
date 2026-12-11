@@ -1,11 +1,10 @@
 import {
   type LucideIcon,
-  LayoutDashboard,
-  Key,
   ChartColumn,
-  Users,
-  Smartphone,
+  Key,
+  LayoutDashboard,
   ScrollText,
+  Users
 } from "lucide-react"
 
 export interface MenuItem {

@@ -1,5 +1,5 @@
 import { SidebarTrigger } from "../ui/sidebar"
-import { User, LogOut, Settings, ChevronDown, ChevronRight, Home } from "lucide-react"
+import { User, LogOut, ChevronDown, ChevronRight, Home } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
