@@ -224,12 +224,7 @@ const KeyDash = () => {
   const [updatingStatus, setUpdatingStatus] = useState(false)
   const [statusError, setStatusError] = useState<string | null>(null)
 
-  const [generation, setGeneration] = useState<Progression & { error?: string | null }>({
-    jobId: null,
-    status: "idle",
-    progress: 0,
-    total: 0,
-  })
+  const [generationMessage, setGenerationMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
 
   const requestId = useRef(0)
 
@@ -413,25 +408,31 @@ const KeyDash = () => {
     }
   }
 
-  const onCreate = async (data: any) => {
+    const onCreate = async (data: any) => {
     try {
+      console.log("Données envoyées :", data)
+      
+      // Le backend répond maintenant instantanément
       const response = await api.post("admin/keys", data)
-      const { jobId, total } = response.data
-
-      setGeneration({
-        jobId,
-        status: "waiting",
-        progress: 0,
-        total: Number(total ?? 0),
-        error: null,
+      
+      // On affiche un message de succès
+      setGenerationMessage({ 
+        type: 'success', 
+        text: response.data.message || "Clés générées avec succès !" 
       })
-    } catch (err) {
+
+      // On rafraîchit la liste et les stats immédiatement
+      await Promise.all([fetchKeys(), fetchStats()])
+
+      // On cache le message après 3 secondes
+      setTimeout(() => setGenerationMessage(null), 3000)
+
+    } catch (err: any) {
       console.error("Erreur lors de la génération des clés", err)
-      setGeneration((prev) => ({
-        ...prev,
-        status: "failed",
-        error: "Impossible de lancer la génération",
-      }))
+      setGenerationMessage({ 
+        type: 'error', 
+        text: err.response?.data?.message || "Impossible de générer les clés." 
+      })
     }
   }
 
@@ -441,70 +442,7 @@ const KeyDash = () => {
 
   useEffect(() => {
     fetchStats()
-
-    const jobId = generation.jobId
-    if (!jobId) return
-
-    let cancelled = false
-    let timeout: ReturnType<typeof setTimeout>
-
-    const poll = async () => {
-      try {
-        const { data: job } = await api.get(`admin/keys/generation/${jobId}`)
-        if (cancelled) return
-
-        const status = String(job.status).toLocaleLowerCase()
-        const total = Number(job.data?.total ?? 0)
-
-        if (status === "completed") {
-          setGeneration({
-            jobId,
-            status,
-            progress: 100,
-            total,
-            error: null,
-          })
-          await Promise.all([fetchKeys(), fetchStats()])
-          return
-        }
-
-        if (status === "failed") {
-          setGeneration({
-            jobId,
-            status,
-            progress: Number(job.progress ?? 0),
-            total,
-            error: job.failedResason ?? "La génération a échoué",
-          })
-          return
-        }
-
-        setGeneration({
-          jobId,
-          status,
-          progress: Number(job.progress ?? 0),
-          total,
-          error: null,
-        })
-        timeout = setTimeout(poll, 800)
-      } catch (err) {
-        if (cancelled) return
-        console.error("Erreur lors du suivi de la génération", err)
-        setGeneration((prev) => ({
-          ...prev,
-          status: "failed",
-          error: "Connexion perdue pendant le suivi.",
-        }))
-      }
-    }
-
-    poll()
-
-    return () => {
-      cancelled = true
-      clearTimeout(timeout)
-    }
-  }, [generation.jobId, fetchKeys, fetchStats])
+  }, [])
 
   return (
     <div className="space-y-8">
@@ -522,94 +460,35 @@ const KeyDash = () => {
         <KeyModal onGenerate={onCreate} />
       </div>
 
-      {/* Progression de la génération */}
-      {generation.status !== "idle" && (() => {
-        const isQueued = ["waiting", "delayed", "prioritized"].includes(generation.status)
-        const isDone = generation.status === "completed"
-        const isFailed = generation.status === "failed"
-
-        const border = isFailed
-          ? "border-red-500/30"
-          : isDone
-            ? "border-emerald-500/40"
-            : "border-emerald-500/20"
-
-        return (
-          <Card className={`${border} bg-[#121827] text-slate-100 shadow-none`}>
-            <CardContent className="p-5">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  {isFailed ? (
-                    <AlertCircle className="size-5 text-red-400" />
-                  ) : isDone ? (
-                    <CheckCircle2 className="size-5 text-emerald-400" />
-                  ) : (
-                    <Loader2 className="size-5 animate-spin text-emerald-400" />
-                  )}
-
-                  <div>
-                    <p className="text-sm font-medium text-white">
-                      {isFailed
-                        ? "Échec de la génération"
-                        : isDone
-                          ? "Génération terminée"
-                          : "Génération des clés"}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-400">
-                      {isFailed
-                        ? generation.error
-                        : isDone
-                          ? `${generation.total.toLocaleString("fr-FR")} clés créées`
-                          : isQueued
-                            ? "En file d'attente..."
-                            : "Génération en cours..."}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  {!isFailed && (
-                    <span className="text-lg font-semibold text-emerald-400">
-                      {Math.round(generation.progress)}%
-                    </span>
-                  )}
-                  {(isDone || isFailed) && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-slate-400 hover:bg-slate-800 hover:text-white"
-                      onClick={() =>
-                        setGeneration({ jobId: null, status: "idle", progress: 0, total: 0, error: null })
-                      }
-                    >
-                      Fermer
-                    </Button>
-                  )}
-                </div>
-              </div>
-
-              {!isFailed && (
-                <>
-                  <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-800">
-                    <div
-                      className="h-full rounded-full bg-emerald-500 transition-all duration-300"
-                      style={{ width: `${generation.progress}%` }}
-                    />
-                  </div>
-
-                  {generation.total > 0 && !isDone && (
-                    <p className="mt-2 text-right text-xs text-slate-500">
-                      {Math.round((generation.progress / 100) * generation.total).toLocaleString("fr-FR")}
-                      {" / "}
-                      {generation.total.toLocaleString("fr-FR")} clés
-                    </p>
-                  )}
-                </>
+      {/* Message de retour (Succès / Erreur) */}
+      {generationMessage && (
+        <Card className={`${
+          generationMessage.type === 'success' ? 'border-emerald-500/40' : 'border-red-500/40'
+        } bg-[#121827] text-slate-100 shadow-none`}>
+          <CardContent className="p-5 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              {generationMessage.type === 'success' ? (
+                <CheckCircle2 className="size-5 text-emerald-400" />
+              ) : (
+                <AlertCircle className="size-5 text-red-400" />
               )}
-            </CardContent>
-          </Card>
-        )
-      })()}
+              <p className={`text-sm font-medium ${
+                generationMessage.type === 'success' ? 'text-emerald-400' : 'text-red-400'
+              }`}>
+                {generationMessage.text}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-slate-400 hover:bg-slate-800 hover:text-white"
+              onClick={() => setGenerationMessage(null)}
+            >
+              Fermer
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Statistiques */}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-4">
