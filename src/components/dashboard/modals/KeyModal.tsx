@@ -9,7 +9,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog"
-import { Plus, Key, AlertCircle } from "lucide-react"
+import { Plus, Key, AlertCircle, Hash } from "lucide-react"
 import { FieldSet, FieldGroup, Field, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { keySchema, type keyData } from "@/schema/keySchema"
@@ -22,23 +22,27 @@ interface KeyModalProps {
 }
 
 const KeyModal = ({ onGenerate }: KeyModalProps) => {
-
   const [isOpen, setIsOpen] = useState(false)
 
   const {
     register,
     handleSubmit,
     reset,
+    watch, 
     formState: { errors, isSubmitting },
   } = useForm<keyData>({
     resolver: zodResolver(keySchema),
     defaultValues: {
       expiresInDays: 30,
+      customAmount: false,
+      quantity: undefined,
     },
   })
 
+  // 👇 On écoute la valeur du champ "customAmount" en temps réel
+  const isCustomAmount = watch("customAmount")
+
   const onSubmit = async (data: keyData) => {
-    //console.log(data)
     await onGenerate(data)
     reset()
     setIsOpen(false)
@@ -62,29 +66,69 @@ const KeyModal = ({ onGenerate }: KeyModalProps) => {
               <Key className="size-4" />
             </div>
             <DialogTitle className="text-lg font-semibold text-white">
-              Générer une clé d'accès
+              Générer des clés d'accès
             </DialogTitle>
           </div>
           <DialogDescription className="text-xs text-slate-400">
-            Définissez les paramètres d'expiration pour la nouvelle clé d'activation.
+            Définissez le nombre de clés et leur durée de validité.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 pt-2">
           <FieldSet>
-            <FieldGroup>
+            <FieldGroup className="space-y-5">
+              
+              {/* 🎯 LE TOGGLE */}
+              <div className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/50 p-3">
+                <div>
+                  <p className="text-sm font-medium text-slate-200">Nombre personnalisé</p>
+                  <p className="text-xs text-slate-500">Par défaut : 20 clés</p>
+                </div>
+                <label className="relative inline-flex cursor-pointer items-center">
+                  <input 
+                    type="checkbox" 
+                    className="peer sr-only"
+                    {...register("customAmount")} // 👈 Enregistré directement
+                  />
+                  <div className="peer h-6 w-11 rounded-full bg-slate-700 after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-gray-300 after:bg-white after:transition-all after:content-[''] peer-checked:bg-emerald-500 peer-checked:after:translate-x-full peer-checked:after:border-white peer-focus:outline-none"></div>
+                </label>
+              </div>
+
+              {/* CHAMP NOMBRE (Affiché uniquement si isCustomAmount est true) */}
+              {isCustomAmount && (
+                <Field className="space-y-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                  <FieldLabel className="text-xs font-medium text-slate-300 flex items-center gap-1.5">
+                    <Hash className="size-3.5 text-emerald-400" />
+                    Nombre de clés à générer
+                  </FieldLabel>
+                  <Input
+                    type="number"
+                    min="1"
+                    max="500"
+                    placeholder="Ex: 50"
+                    className="border-slate-800 bg-slate-900/60 text-slate-100 placeholder:text-slate-600 focus-visible:ring-emerald-500/50"
+                    {...register("quantity", { valueAsNumber: true })}
+                  />
+                  {errors.quantity && (
+                    <p className="flex items-center gap-1.5 text-xs text-red-400">
+                      <AlertCircle className="size-3.5" />
+                      <span>{errors.quantity.message}</span>
+                    </p>
+                  )}
+                </Field>
+              )}
+
+              {/* CHAMP DURÉE DE VALIDITÉ */}
               <Field className="space-y-2">
                 <FieldLabel className="text-xs font-medium text-slate-300">
                   Durée de validité (en jours)
                 </FieldLabel>
-                
                 <Input
                   type="number"
                   placeholder="30"
                   className="border-slate-800 bg-slate-900/60 text-slate-100 placeholder:text-slate-600 focus-visible:ring-emerald-500/50"
                   {...register("expiresInDays", { valueAsNumber: true })}
                 />
-
                 {errors.expiresInDays && (
                   <p className="flex items-center gap-1.5 text-xs text-red-400">
                     <AlertCircle className="size-3.5" />
@@ -92,6 +136,7 @@ const KeyModal = ({ onGenerate }: KeyModalProps) => {
                   </p>
                 )}
               </Field>
+
             </FieldGroup>
           </FieldSet>
 
@@ -107,13 +152,12 @@ const KeyModal = ({ onGenerate }: KeyModalProps) => {
                 </Button>
               }
             />
-            
             <Button
               type="submit"
               disabled={isSubmitting}
               className="bg-emerald-500 font-medium text-slate-950 transition-colors hover:bg-emerald-400"
             >
-              {isSubmitting ? "Génération..." : "Générer la clé"}
+              {isSubmitting ? "Génération..." : "Générer les clés"}
             </Button>
           </DialogFooter>
         </form>

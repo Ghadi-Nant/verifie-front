@@ -76,13 +76,6 @@ interface Keys {
 
 type StatType = "TOTAL" | "ACTIVE" | "USED" | "EXPIRED" | "REVOKED"
 
-interface Progression {
-  jobId: string | null
-  status: string
-  progress: number
-  total: number
-}
-
 const STATS_CONFIG = {
   TOTAL: {
     title: "Total des clés",
