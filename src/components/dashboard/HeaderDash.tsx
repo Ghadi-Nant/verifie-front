@@ -55,20 +55,18 @@ function HeaderDash() {
   const [notifications, setNotifications] = useState<AdminNotification[]>([])
   const [isNotifOpen, setIsNotifOpen] = useState(false)
 
-  // Récupération des notifications (toutes les 30 secondes)
-  useEffect(() => {
-    const fetchNotifications = async () => {
-      try {
-        const { data } = await api.get("/admin/notifications")
-        setNotifications(data || [])
-      } catch (error) {
-        console.error("Erreur lors de la récupération des notifications", error)
-      }
+  const fetchNotifications = async () => {
+    try {
+      const { data } = await api.get("/admin/notifications")
+      setNotifications(data || [])
+    } catch (error) {
+      console.error("Erreur lors de la récupération des notifications", error)
     }
+  }
+
+  useEffect(() => {
 
     fetchNotifications()
-    const interval = setInterval(fetchNotifications, 30000)
-    return () => clearInterval(interval)
   }, [])
 
   // Calcul du nombre de non-lus
@@ -190,7 +188,7 @@ function HeaderDash() {
 
       {/* Partie Droite : Cloche + Profil */}
       <div className="flex items-center gap-2 sm:gap-4">
-        {/* 🔔 LA CLOCHE DE NOTIFICATION */}
+        {/* LA CLOCHE DE NOTIFICATION */}
         <DropdownMenu open={isNotifOpen} onOpenChange={setIsNotifOpen}>
           <DropdownMenuTrigger
             render={
